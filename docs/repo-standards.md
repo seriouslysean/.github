@@ -117,6 +117,8 @@ Use only GitHub's default labels and labels added by Dependabot.
   The table covers code the repo ships and its tests.
 
   A repo that already gates on another tool, like mypy, keeps it until it moves over.
+
+  A language with no row here, other than JavaScript and TypeScript, uses its ecosystem's standard lint and test tools, pinned to a version and run by `scripts/check`. `AGENTS.md` or `docs/` names them.
 - JavaScript and TypeScript lint with oxlint and format with oxfmt, replacing ESLint and Prettier. Commit `.oxlintrc.json` with `options.denyWarnings: true` and `.oxfmtrc.json`. `format:check` runs in the `lint` job. Keep Prettier only for a file type oxfmt can't format yet, named in `AGENTS.md`.
 - TypeScript repos have a `typecheck` script: `tsc --noEmit` in strict mode, or `astro check` plus `tsc -p tsconfig.tests.json --noEmit` in Astro sites.
 - Unit tests use Vitest; `node:test` is fine in repos with no dependencies. End-to-end tests use Playwright. A repo with no tests yet has a smoke test: the build works and one file loads.
@@ -147,6 +149,7 @@ Use only GitHub's default labels and labels added by Dependabot.
 ## Exceptions
 
 - **Sites that publish by committing to `main`:** wordbug and wordbun push words directly from Add Word, so their rulesets block only deletion and force pushes and require no checks. Engine code reaches them through the upstream sync from occasional-wotd, which keeps the full ruleset.
+- **Repos whose readers install them as a finished add-on:** when their own `docs/` set a README shape for that kind of project and `scripts/check` enforces it, the root README follows that shape instead of the one under Docs.
 - **iOS apps:** Xcode builds and simulator tests run on the Mac, not in CI. CI runs what Linux can.
 - **Contract tests against another private repo:** they need that repo, so they run by hand on the owner's machine when the pinned version changes, not in `scripts/check` or CI. Revisit if that repo goes public.
 - **seriouslysean/.github:** an exact mirror of splitleafhq/.github, fast-forwarded after each merge there, so it has no ruleset and takes no PRs.
