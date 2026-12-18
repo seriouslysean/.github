@@ -82,7 +82,7 @@ Use only GitHub's default labels and labels added by Dependabot.
 - **On:** Issues, auto-merge for public repos and "Always suggest updating pull request branches."
 - **Actions:** set the workflow token to read-only by default. Grant extra access through `permissions:` only where needed. Pin actions to full commit SHAs, with versions in comments.
 - **Public repo security:** secret scanning, push protection and private vulnerability reporting on.
-- **Dependabot:** alerts on, with weekly grouped version updates for Actions and supported packages.
+- **Dependabot:** alerts on, security updates off, with weekly grouped version updates for Actions and supported packages. Security updates stay off because one that can't apply (a parent package pins the vulnerable dependency) fails again on every run. A fix in a minor or patch version arrives with the weekly update once the parent allows it; a major waits for a person, like any major.
 
 ## Checks
 
