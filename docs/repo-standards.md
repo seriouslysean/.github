@@ -22,17 +22,18 @@ Name the local clone folder after the repo.
 - Title commits and pull requests `type(scope): summary`. The scope is optional.
 - Types:
 
-  | Type | For | Issue first? |
-  |---|---|---|
-  | `feat` | new behavior | yes |
-  | `fix` | a bug | yes |
-  | `refactor` | same behavior, reshaped or faster | yes |
-  | `docs` | docs only | no |
-  | `chore` | everything else: dependencies, build, CI, tests only, settings, lint | no |
+  | Type | For |
+  |---|---|
+  | `feat` | new behavior |
+  | `fix` | a bug |
+  | `refactor` | same behavior, reshaped or faster |
+  | `docs` | docs only |
+  | `chore` | everything else: dependencies, build, CI, tests only, settings, lint |
 
   These are a subset of the Conventional Commits types (commitlint's `config-conventional`). Use a scope to tell kinds of `chore` apart, like `chore(deps)` or `chore(ci)`.
 - Branch from `main` as `<issue>-<slug>`, or `<type>/<slug>` when there's no issue.
-- A pull request with no issue says why on the template's issue line, like `No issue: chore`.
+- File an issue for work that waits, needs a decision or a plan, or was tried or proposed and turned down. Work you start now goes straight to a pull request, and the template's issue line says so, like `No issue: started right away`. An outside contributor opens one first for a new feature, because that needs the owner's decision ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+- The pull request's "Why" is the lasting record: the need, and what was ruled out. The squash merge puts it in the history.
 - Use the issue and PR templates.
 - Repos on GitHub, public or private, track issues in GitHub Issues. Cairn trackers are only for repos that live on this machine with no GitHub remote. Revisit once Cairn can sync with GitHub.
 - Agents using `gh`: fill out the template and pass the completed file with `--body-file`.
@@ -59,11 +60,14 @@ Use only GitHub's default labels and labels added by Dependabot.
 - In Node repos, `scripts/check` calls the package.json scripts. Use these names where the repo has the job: `dev`, `build`, `lint`, `lint:fix`, `format`, `format:check`, `typecheck`, `test`, `test:e2e`. Never `type-check`.
 - Install with `npm ci`, never `npm install`. OpenClaw plugin repos use `npm ci --ignore-scripts`.
 - Keep scripts in lowercase `scripts/`. Don't add a second task runner. An existing Makefile or justfile calls `scripts/check`.
-- Every repo with `scripts/check` has a committed `.githooks/pre-push` that runs it, copied byte for byte from [splitleafhq/.github](https://github.com/splitleafhq/.github/blob/main/.githooks/pre-push). It refuses a push whose commit isn't `HEAD` (an annotated tag counts by the commit it names) and a push from a tree with uncommitted changes, then runs the check in a fresh detached worktree of that commit under `/tmp`, removed afterwards, so files git ignores in the clone (a deleted module's caches, build output) never reach it, as on CI. So `scripts/check` installs what it needs itself (`npm ci`, a venv): a CI step that installs dependencies before it is a step the hook doesn't run. Turn it on once per clone with `git config core.hooksPath .githooks`, and never skip it. Change the hook here first, where `scripts/test-pre-push` tests it, then copy it out; never edit a copy. No hook frameworks: lefthook skips its pre-push jobs when `HEAD` has no diff from `@{push}` ([evilmartians/lefthook#1612](https://github.com/evilmartians/lefthook/issues/1612)).
+- One pre-push hook serves every clone on the owner's machine. That machine's own setup installs it as a configured hook (`hook.<name>` in git's config, git 2.54 or later), which git runs beside whatever hooks a repo has of its own. A repo names nothing on that machine. When a pushed commit has a `scripts/check`, the hook refuses the push if that commit isn't the checked-out `HEAD` or the tree has uncommitted changes, then runs `scripts/check` in that working tree, with the packages installed there. Files git ignores in the clone can change the result, so CI's clean checkout has the last word; `git clean -Xn` lists them. That run is the check before the push: don't run the full check by hand just before it, and never skip it.
+- A repo whose CI runs `scripts/check`, or each of its steps, carries no `.githooks/pre-push`. One that still has a copy drops it in its next pull request, or its pushes run the check twice. Commit hooks a repo has of its own (`commit-msg`, `pre-commit`) stay in `.githooks/`, and each clone turns them on once with `git config core.hooksPath .githooks` or the repo's bootstrap script.
+- An app whose CI doesn't build it, like an iOS app built only on a Mac, keeps its own `.githooks/pre-push` that runs `scripts/check`, and its bootstrap script sets `core.hooksPath`: nothing else would build the app for someone without the owner's machine. On that machine, the clone turns the shared hook off with `git config hook.runewright-check.enabled false`, so the check runs once. Today that is so-sketchy, tap-tap-baby and yesteryear.
+- Without either hook, on another machine or in a container, run `scripts/check` before pushing.
 - `scripts/check` has two routes at most: a push whose changed files are all Markdown may skip slow steps, and every other push runs everything. One more skip is allowed, off CI only: a suite with its own toolchain, named in `scripts/check`, that a local push can't affect, as long as CI runs it on every run that isn't docs-only. No other path routes; each one is a claim that some files can't break some tests, and nothing checks it. An empty, unknown or failed diff runs everything, and Markdown that a check reads (generated from, linted, or loaded at run time) is not doc-only. The portable part CI runs in an Xcode app (below) is CI's subset, not a route.
 - Every test the full check needs runs: a missing tool or test prerequisite fails the check, never warns and passes, and a test never skips itself because a dependency is absent. Provision test dependencies (venvs, binaries, local fixtures), not live services. A suite that truly can't run on every push is named in `scripts/check` as a separate opt-in, not skipped silently.
 - `scripts/check` runs every test suite the repo has: every package's tests, and in an Xcode app every test target `xcodebuild -list` shows. The pull request that adds a suite adds it to `scripts/check`.
-- A pull request that changes `scripts/check` or the hook proves each changed step can fail: commit a change that breaks it, run `git push --dry-run origin HEAD:refs/heads/probe` (it runs the pre-push hook and pushes nothing), expect a nonzero exit naming that step, then drop the commit. An uncommitted change proves nothing: the hook refuses a dirty tree before the check runs.
+- A pull request that changes `scripts/check` proves each changed step can fail: make a change that breaks it, run `scripts/check`, expect a nonzero exit naming that step, then undo the change.
 - Xcode apps: `scripts/check` is the full local check, macOS build and tests included. CI runs a named portable part of it on Linux, like `scripts/check --portable`.
 
 ## Agent instructions
@@ -132,8 +136,8 @@ Use only GitHub's default labels and labels added by Dependabot.
 
 ## Branch protection
 
-- Every public repo gets one ruleset on the default branch, from `rulesets/default-branch.json`: pull request required with 0 approvals, squash only, no force pushes, no deleting the branch. Repo admins can bypass.
-- Add the repo's CI jobs as required status checks, not strict. Do it once `ci.yml` exists, so a green check means the real jobs ran. A job left out needs a one-line reason.
+- Every public repo gets one ruleset on the default branch the day it is created or made public, from `rulesets/default-branch.json`: pull request required with 0 approvals, squash only, no force pushes, no deleting the branch. Repo admins can bypass.
+- Add the repo's CI jobs as required status checks, not strict. Do it in the same sitting as the pull request that adds `ci.yml`, so a green check means the real jobs ran. A job left out needs a one-line reason.
 - Apply it with `python3 rulesets/apply.py <owner/repo> [--check NAME ...] [--apply]`. Without `--apply` it only prints.
 - Private repos on the Free plan can't have rulesets or protection. Public repos can.
 - Auto-merge waits only on required checks. A repo with the ruleset but no required checks merges as soon as a pull request exists, so a workflow that merges must wait for CI itself.
@@ -187,4 +191,4 @@ Archive repos that are finished but worth keeping:
 
 To change an archived repo, unarchive it, make the change and archive it again. Delete repos with nothing worth keeping.
 
-Do not keep forks.
+Do not keep forks, except one that carries an open upstream pull request or issue of ours. Delete it once that is merged or closed. A fork keeps its upstream's rules, so none of the settings above apply to it.

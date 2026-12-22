@@ -15,6 +15,5 @@ step() {
         status=1
     fi
 }
-step shellcheck shellcheck .githooks/pre-push scripts/check scripts/test-pre-push
-step pre-push scripts/test-pre-push
+step shellcheck shellcheck scripts/check
 exit $status

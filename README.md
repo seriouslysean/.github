@@ -8,8 +8,7 @@ Shared files for this organization's repositories: the PR and issue templates, `
 |---|---|
 | `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/` | Default templates |
 | `.github/workflows/dependabot-auto-merge.yml` | The shared Dependabot auto-merge workflow |
-| `.githooks/pre-push`, `scripts/test-pre-push` | The pre-push hook every repo copies, and its test |
-| `scripts/check`, `.github/workflows/ci.yml` | This repo's own check: shellcheck and the hook test |
+| `scripts/check`, `.github/workflows/ci.yml` | This repo's own check: shellcheck |
 | `docs/repo-standards.md` | How repos are named, set up and kept tidy |
 | `docs/testing.md` | The testing rules |
 | `rulesets/` | Ruleset files and `apply.py`, which applies one to a repo |
@@ -17,7 +16,7 @@ Shared files for this organization's repositories: the PR and issue templates, `
 
 ## Mirror
 
-[seriouslysean/.github](https://github.com/seriouslysean/.github) is an exact mirror of this repo, because GitHub gives a `.github` repo's default files only to repos with the same owner. Change files here only. After each merge, check out the merged `main` and push it to the mirror as a fast-forward (the pre-push hook refuses a push that isn't `HEAD`):
+[seriouslysean/.github](https://github.com/seriouslysean/.github) is an exact mirror of this repo, because GitHub gives a `.github` repo's default files only to repos with the same owner. Change files here only. After each merge, check out the merged `main` and push it to the mirror as a fast-forward (push `HEAD`, so what goes out is what you checked out):
 
 ```sh
 git fetch origin && git switch --detach origin/main

@@ -9,11 +9,11 @@ The title becomes the squash commit's subject and this description its message, 
 
 ## Why
 
-<!-- The problem this solves. -->
+<!-- The problem this solves, and what was ruled out and why. This stays in the history. -->
 
 Closes #
 
-<!-- No issue? Replace the line above with why, like `No issue: chore`. -->
+<!-- No issue? Replace the line above, like `No issue: started right away`. -->
 
 ## How you checked it
 
