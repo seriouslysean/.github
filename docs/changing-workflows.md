@@ -1,0 +1,43 @@
+# Changing a workflow
+
+Read this before a pull request that touches `.github/workflows/`. What a workflow must contain is in [repo-standards.md](repo-standards.md#checks).
+
+## Run each changed job locally first
+
+A step that fails in CI's container should fail on your machine first. Before the push, run each job the change touches with [act](https://github.com/nektos/act) on the local Podman. The Podman machine may be stopped between jobs: start it first, with `podman machine start` or through the host's own wrapper where it has one.
+
+```sh
+export DOCKER_HOST=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')
+act <event> -j <job> --container-architecture linux/arm64 \
+  -P ubuntu-latest=catthehacker/ubuntu:runner-latest \
+  --container-options '--security-opt label=disable --init' --container-daemon-socket -
+```
+
+Expect exit 0. Run it from a plain clone: in a linked worktree `.git` is a file that points at a host path, which the container can't follow ([nektos/act#6074](https://github.com/nektos/act/issues/6074)).
+
+Why each option is there:
+
+- `runner-latest` runs steps as `runner` with passwordless sudo, as CI's runners do. As root, a test that expects a permission error can't pass.
+- `--init` adds an init process that reaps killed children. Without it, a test that checks a killed process is gone fails.
+- `--security-opt label=disable` turns off SELinux labels for that throwaway container only. Without it, act's keep-alive command (`tail -f /dev/null`) is denied on the Podman machine under Ubuntu 26.04, and the job's container exits at start.
+
+What a green run doesn't tell you:
+
+- **That a tool exists on the runner.** act's image has more tools than the [ARC runner image](https://docs.github.com/en/actions/concepts/runners/actions-runner-controller), which is minimal by design. A step installs what it calls, or uses a setup action.
+- **That other changes pass on Linux.** This run is required only for a workflow change, so a test that passes on macOS and fails only on Linux is usually first caught by CI.
+- **Anything about a job act can't run,** like a macOS job. Name it in the pull request, with how you checked it instead.
+
+Jobs with `container:` differ in two ways: neither the `runner-latest` image nor the container options above reach them, and act can't run JavaScript actions inside them ([nektos/act#732](https://github.com/nektos/act/issues/732)). A step there that only speeds CI up, like `actions/cache`, sets `if: ${{ !env.ACT }}`.
+
+## Rename a workflow
+
+Required checks match job names, not workflow names. So only update what listens for the old workflow name (`workflow_run` triggers, docs), in the same pull request.
+
+## Rename a job that a ruleset requires
+
+This takes two pull requests, because a required check that stops reporting blocks every pull request with "Waiting for status to be reported".
+
+1. Keep the old job and add the renamed one beside it. Anything that listens for it accepts both names. Merge.
+2. Wait until the new name has run on `main` (GitHub only offers checks that passed in the last seven days). Then ask the owner to add it to the ruleset: only the owner applies rulesets ([Branch protection](repo-standards.md#branch-protection)). Go on when `gh api repos/<owner/repo>/rulesets/<id>` lists both names as required, and a new pull request shows both passing.
+3. Ask the owner to remove the old name from the ruleset. Go on when the same command still lists the new name and no longer the old one. Until then, keep the old job: a pull request that deletes it could never merge.
+4. Delete the old job and every reference to its name. Merge, then compare the ruleset with `ci.yml`.

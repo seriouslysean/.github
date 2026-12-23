@@ -4,8 +4,9 @@ name: Dependabot auto-merge
 # documented pattern (dependabot/fetch-metadata, then gh pr merge), pinned to
 # the head that was checked. Majors stay open for a person.
 #
-# Call it as the last job of a repo's ci.yml, with every other job in needs:,
-# or it merges before they finish:
+# Call it from a repo's ci.yml with every other job in needs:, or it merges
+# before they finish. Only a job that runs after the merge, like deploy-merged
+# below, stays out of needs:
 #
 #   automerge:
 #     needs: [lint, test]
