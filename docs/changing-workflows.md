@@ -15,6 +15,8 @@ act <event> -j <job> --container-architecture linux/arm64 \
 
 Expect exit 0. Run it from a plain clone: in a linked worktree `.git` is a file that points at a host path, which the container can't follow ([nektos/act#6074](https://github.com/nektos/act/issues/6074)).
 
+Run one `act` at a time on a machine: put `lockf -k /tmp/act.lock` before it (`flock /tmp/act.lock` on Linux), and it waits for its turn. act names a job's container after the workflow and the job, and nearly every repository has a `CI` with a `test`. A second run removes the first one's container, and the first stops with "No such container" ([nektos/act#6061](https://github.com/nektos/act/issues/6061)).
+
 Why each option is there:
 
 - `runner-latest` runs steps as `runner` with passwordless sudo, as CI's runners do. As root, a test that expects a permission error can't pass.
