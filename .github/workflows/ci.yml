@@ -8,8 +8,10 @@ on:
 permissions:
   contents: read
 
+# A newer run replaces an older one of the same pull request. On main the running one finishes, and only
+# the newest waiting one is kept: it tests everything the older ones would.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.head_ref) || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -22,3 +24,12 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
       - run: scripts/check
+
+  # Only here: a merge in the mirror, seriouslysean/.github, would make it drift.
+  automerge:
+    needs: [test]
+    if: github.repository == 'splitleafhq/.github' && github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: splitleafhq/.github/.github/workflows/dependabot-auto-merge.yml@c3bdf335a5bd449b446fbd86f4c98ad2e9922907 # main at #37

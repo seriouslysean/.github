@@ -73,9 +73,9 @@ Only GitHub's default labels, and those Dependabot adds.
 - A pull request that changes `scripts/check` proves that each changed step can fail: make a change that breaks it, run `scripts/check`, expect a nonzero exit that names the step, and undo the change.
 - Xcode apps: `scripts/check` is the full local check, with the macOS build and tests. CI runs a named part of it on Linux, like `scripts/check --portable`. That is CI's subset, not a third route.
 
-**Before every push, the check passes on the commit you push.** A commit without a `scripts/check` gets no check from any hook: run the repository's own checks by hand first. Otherwise one of these three runs it:
+**Before every push, the check passes on the commit you push.** A commit without a `scripts/check` gets no check from any hook: run the repository's own checks by hand first. Otherwise one of these three runs it, once ([Testing](testing.md), rule 12):
 
-1. On the owner's machine, one hook serves every clone. When a pushed commit has a `scripts/check`, the hook refuses the push unless that commit is checked out and the tree is clean, then runs `scripts/check` there, with the packages installed in that clone. It is a configured hook (`hook.<name>` in git's config, git 2.54 or later), which git runs beside the hooks a repository has of its own. It is never set with `core.hooksPath`, which would replace them. Don't run the full check by hand just before it, and never skip it. That machine's own docs say how the hook is installed and what it is called. A repository names nothing on that machine.
+1. On the owner's machine, one hook serves every clone. When a pushed commit has a `scripts/check`, the hook refuses the push unless that commit is checked out and the tree is clean, then runs `scripts/check` there, with the packages installed in that clone. It is a configured hook (`hook.<name>` in git's config, git 2.54 or later), which git runs beside the hooks a repository has of its own. It is never set with `core.hooksPath`, which would replace them. Never skip it. That machine's own docs say how the hook is installed and what it is called. A repository names nothing on that machine.
    - The check runs in the working tree, so files git ignores can change the result. `git clean -Xn` lists them. CI's clean checkout has the last word.
 2. An app that CI doesn't build, like an iOS app built only on a Mac, keeps its own `.githooks/pre-push` that runs `scripts/check`, because nothing else would build it for someone without that machine. Its bootstrap script sets `core.hooksPath`. On the owner's machine, first see that this hook is on: `git hook list pre-push` shows `hook from hookdir`. Then turn the shared hook off for that clone, so the check runs once: `git config --local hook.<name>.enabled false`, where `<name>` is the shared hook's.
 3. Without either hook, on another machine, in a container or in a clone where none is on, run `scripts/check` by hand before pushing.
@@ -110,7 +110,7 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 - It runs on pull requests and on pushes to `main`. Add `workflow_dispatch` when people or other workflows start it by hand, and never remove it without checking what starts it. A job-level `if:` allows every trigger the workflow has, except in the `automerge` and `deploy-merged` jobs ([Dependabot](#dependabot)).
 - `permissions: contents: read` is at the top. A job that needs more asks for it itself. Every `actions/checkout` sets `persist-credentials: false` unless the job pushes.
 - Every job sets `timeout-minutes` from how long it really takes, with room to spare. Jobs that call a reusable workflow are exempt.
-- Runs of one workflow for one pull request share a concurrency group (`${{ github.workflow }}-${{ github.head_ref }}`) and cancel older ones. Any other run gets its own group (`${{ github.run_id }}`), so a run on `main` is never replaced.
+- Runs of one workflow on one pull request or branch share a concurrency group: `group: ${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`. A new push to a pull request cancels the older run. On `main` the running one finishes and only the newest waiting one stays, because its commit normally contains the older ones. A rerun of an older commit takes the waiting place too, so rerun only when nothing newer waits. When a release needs the result of a commit whose run was replaced, rerun it.
 - Linux jobs use `ubuntu-latest`. A private repository may write `${{ vars.RUNNER || 'ubuntu-latest' }}` for the self-hosted runner. macOS jobs pin a version, like `macos-15`.
 
 **The tools.** Use each framework's own tools, the way it expects them, and these for each language:
@@ -127,7 +127,7 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 - A language with no row uses its ecosystem's standard lint and test tools, pinned to a version and run by `scripts/check`. `AGENTS.md` or `docs/` names them.
 - A TypeScript repository has a `typecheck` script: `tsc --noEmit` in strict mode. In an Astro site it is `astro check` plus `tsc -p tsconfig.tests.json --noEmit` instead.
 - oxlint and oxfmt replace ESLint and Prettier. Commit `.oxlintrc.json` with `options.denyWarnings: true`, and `.oxfmtrc.json`. `format:check` runs in the `lint` job. Prettier stays only for a file type oxfmt can't format yet, named in `AGENTS.md`.
-- Unit tests use Vitest; `node:test` is fine in a repository with no dependencies. End-to-end tests use Playwright. A repository with no tests yet has a smoke test: the build works and one file loads.
+- Unit tests use Vitest; `node:test` is fine in a repository with no dependencies. End-to-end tests use Playwright. A repository that has no tests needs none: `scripts/check` builds it, or loads it when there is no build.
 - Python installs with uv and commits `uv.lock`.
 
 **Runtime versions.**
@@ -169,7 +169,7 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 - **Contract tests against another private repository:** they need that repository, so they run by hand on the owner's machine when the pinned version changes, not in `scripts/check` or CI. Revisit if it goes public.
 - **The repository that provides the shared pre-push hook** (runewright) keeps it as `.githooks/pre-push`. That file is the hook, not a copy.
 - **runewright's `.nvmrc`** holds an exact version, because `deps.json` pins the Node that builds a page there, and a test fails when the two differ.
-- **seriouslysean/.github:** an exact mirror of splitleafhq/.github, fast-forwarded after each merge there. It has no ruleset and takes no pull requests.
+- **seriouslysean/.github:** an exact mirror of splitleafhq/.github, fast-forwarded after each merge there. It has no ruleset and takes no pull requests. Dependabot opens its own there, from the same file; leave them. Elsewhere it closed its own once the update was in.
 
 ## Releases and deploys
 
