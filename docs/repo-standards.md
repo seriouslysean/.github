@@ -67,8 +67,14 @@ Only GitHub's default labels, and those Dependabot adds.
 
 - It runs everything CI runs, and every test suite the repository has: each package's tests and, in an Xcode app, every test target `xcodebuild -list` shows. A pull request that adds a suite adds it here.
 - It prints one short line per step, `ok` or `FAIL`, ending with the seconds the step took: `ok   test (42 s)`. A step that runs test files itself prints the seconds of each file. That is how a slow or growing step gets noticed. It shows full output only for failures, and exits nonzero if any step failed. A check that doesn't print seconds yet adds them the next time it changes.
+- It stops early, unless the whole check takes only seconds. The quick steps (syntax, formatting, lint, types, settings, guards) come first, all run, and report together. A green result still means that everything required ran.
+  - If one fails, the slow steps (tests, builds) don't start. The check says so and exits nonzero.
+  - Tests for the changed files come first, where the check runs test files itself. Only the order changes.
+  - Outside CI, once a test file or a slow step fails, no new one starts. Those already running finish and report. The others are listed as `NOT RUN`, with their number, never as passed. Where a test runner has its own option for this, use that, like Vitest's `--bail=1`, which counts them as skipped.
+  - A test that hits its time limit makes the check red but doesn't stop the rest: that usually means a busy machine.
+  - In CI (`CI` is set) the quick steps come first too, but once they pass, all tests run to the end, so one run shows every failure. Jobs that run side by side on GitHub's own machines stay that way.
 - A missing tool, or anything else a test needs, fails the check. It never warns and passes, and a test never skips itself because something isn't installed. Provide test dependencies (virtual environments, binaries, local fixtures), not live services. A suite that truly can't run on every push is a separate opt-in, named in `scripts/check`, never skipped silently.
-- It has at most two routes: a push that changes only Markdown may skip slow steps, and every other push runs everything. Nothing verifies a claim that some files can't break some tests, so there are no other routes by path. An empty, unknown or failed diff runs everything. Markdown that a check reads (generated from, linted, or loaded at run time) doesn't count as docs.
+- It has at most two routes: a push that changes only Markdown may skip slow steps, except on `main` in CI, and every other push runs everything. Nothing verifies a claim that some files can't break some tests, so there are no other routes by path. An empty, unknown or failed diff runs everything. Markdown that a check reads (generated from, linted, or loaded at run time) doesn't count as docs.
   - One more skip is allowed, off CI only: a suite with its own toolchain, named in `scripts/check`, that the local change can't affect, as long as CI runs it for everything but docs.
 - A pull request that changes `scripts/check` proves that each changed step can fail: make a change that breaks it, run `scripts/check`, expect a nonzero exit that names the step, and undo the change.
 - Xcode apps: `scripts/check` is the full local check, with the macOS build and tests. CI runs a named part of it on Linux, like `scripts/check --portable`. That is CI's subset, not a third route.
@@ -104,13 +110,14 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 
 **The workflow.**
 
-- Every repository with code has one workflow, `.github/workflows/ci.yml`, named `CI`. Its jobs are `lint`, `typecheck` (typed code), `test` and `build` (anything that ships), plus `e2e` where there are end-to-end tests. A repository whose checks are one script runs it as one job named `test`.
+- Every repository with code has one workflow, `.github/workflows/ci.yml`, named `CI`. Its jobs are `lint`, `typecheck` (typed code), `test` and `build` (anything that ships), plus `e2e` where there are end-to-end tests. A repository whose checks are one script runs it as one job named `test`. So does a private repository on the self-hosted runner, whatever its checks are: each job there downloads its image and installs its tools again, on a machine that runs two jobs at a time.
 - Required checks and other workflows look jobs up by these ids, so a job never sets a different `name:`.
 - Jobs call the repository's own scripts. They don't repeat tool commands and flags.
 - It runs on pull requests and on pushes to `main`. Add `workflow_dispatch` when people or other workflows start it by hand, and never remove it without checking what starts it. A job-level `if:` allows every trigger the workflow has, except in the `automerge` and `deploy-merged` jobs ([Dependabot](#dependabot)).
 - `permissions: contents: read` is at the top. A job that needs more asks for it itself. Every `actions/checkout` sets `persist-credentials: false` unless the job pushes.
 - Every job sets `timeout-minutes` from how long it really takes, with room to spare. Jobs that call a reusable workflow are exempt.
 - Runs of one workflow on one pull request or branch share a concurrency group: `group: ${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`. A new push to a pull request cancels the older run. On `main` the running one finishes and only the newest waiting one stays, because its commit normally contains the older ones. A rerun of an older commit takes the waiting place too, so rerun only when nothing newer waits. When a release needs the result of a commit whose run was replaced, rerun it.
+- The run on `main` never takes the docs-only shortcut. A waiting run can be replaced by a newer one, so with the shortcut a code change could go untested.
 - Linux jobs use `ubuntu-latest`. A private repository may write `${{ vars.RUNNER || 'ubuntu-latest' }}` for the self-hosted runner. macOS jobs pin a version, like `macos-15`.
 
 **The tools.** Use each framework's own tools, the way it expects them, and these for each language:
