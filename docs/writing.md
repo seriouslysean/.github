@@ -53,13 +53,13 @@ A comment says what the code can't: why this and not the obvious thing, a measur
 
 Before:
 
-> The assistant runs on BarServe 2.1, with 27 jobs. Ask the owner before restarting BarServe, unless it is down. Don't restart it while a job runs, it kills the job. Don't restart the queue on Fridays: the weekly report is built then.
+> The assistant runs on BarServe 2.1, with 27 jobs. Ask the maintainer before restarting BarServe, unless it is down. Don't restart it while a job runs, it kills the job. Don't restart the queue on Fridays: the weekly report is built then.
 
 After:
 
 > `status --json` names the model server and lists the running jobs.
 >
-> - Restart the model server only with the owner's go, unless it is down.
+> - Restart the model server only with the maintainer's approval, unless it is down.
 > - Restart it only while no job runs: a restart ends the job.
 > - Never restart the queue on a Friday. The weekly report is built then.
 
@@ -68,5 +68,5 @@ Gone: what the command prints. Kept: who decides, and each condition, exception 
 ## Before the pull request
 
 - Name what the change deletes, and where each fact went. A reviewer refuses a line added where a rewrite was due.
-- Point out every change to a rule that agents follow. The owner decides those.
+- Point out every change to a rule that agents follow. Those need the maintainer's approval.
 - Check a claim against the code before you copy it: it may be wrong.

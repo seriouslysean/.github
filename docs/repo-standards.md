@@ -39,10 +39,10 @@ The local clone folder has the repository's name. Follow any naming rules that G
 
   These five are part of the Conventional Commits types (commitlint's `config-conventional`). Use a scope to tell kinds of `chore` apart, like `chore(deps)` or `chore(ci)`.
 - Branch from `main` as `<issue>-<slug>`, or `<type>/<slug>` when there is no issue.
-- File an issue for work that waits, needs a decision or a plan, or was tried or proposed and turned down. Work you start now goes straight to a pull request, whose issue line says so, like `No issue: started right away`. An outside contributor opens an issue first for a new feature, because the owner decides on features.
+- File an issue for work that waits, needs a decision or a plan, or was tried or proposed and turned down. Work you start now goes straight to a pull request, without an issue. An outside contributor opens an issue first for a new feature, because the maintainer decides on features.
 - The pull request's "Why" is the lasting record: the need, and what was ruled out. The squash merge puts it in the history.
 - Use the issue and pull request templates. An agent that uses `gh` fills in the template and passes the file with `--body-file`.
-- A repository on GitHub, public or private, tracks its work in GitHub Issues. Cairn trackers are only for repositories that live on the owner's machine with no GitHub remote. Revisit once Cairn can sync with GitHub.
+- A repository on GitHub, public or private, tracks its work in GitHub Issues. Cairn trackers are only for repositories that live on the maintainer's machine with no GitHub remote. Revisit once Cairn can sync with GitHub.
 
 ## Labels
 
@@ -81,9 +81,9 @@ Only GitHub's default labels, and those Dependabot adds.
 
 **Before every push, the check passes on the commit you push.** A commit without a `scripts/check` gets no check from any hook: run the repository's own checks by hand first. Otherwise one of these three runs it, once ([Testing](testing.md), rule 12):
 
-1. On the owner's machine, one hook serves every clone. When a pushed commit has a `scripts/check`, the hook refuses the push unless that commit is checked out and the tree is clean, then runs `scripts/check` there, with the packages installed in that clone. It is a configured hook (`hook.<name>` in git's config, git 2.54 or later), which git runs beside the hooks a repository has of its own. It is never set with `core.hooksPath`, which would replace them. Never skip it. That machine's own docs say how the hook is installed and what it is called. A repository names nothing on that machine.
+1. On the maintainer's machine, one hook serves every clone. When a pushed commit has a `scripts/check`, the hook refuses the push unless that commit is checked out and the tree is clean, then runs `scripts/check` there, with the packages installed in that clone. It is a configured hook (`hook.<name>` in git's config, git 2.54 or later), which git runs beside the hooks a repository has of its own. It is never set with `core.hooksPath`, which would replace them. Never skip it. That machine's own docs say how the hook is installed and what it is called. A repository names nothing on that machine.
    - The check runs in the working tree, so files git ignores can change the result. `git clean -Xn` lists them. CI's clean checkout has the last word.
-2. An app that CI doesn't build, like an iOS app built only on a Mac, keeps its own `.githooks/pre-push` that runs `scripts/check`, because nothing else would build it for someone without that machine. Its bootstrap script sets `core.hooksPath`. On the owner's machine, first see that this hook is on: `git hook list pre-push` shows `hook from hookdir`. Then turn the shared hook off for that clone, so the check runs once: `git config --local hook.<name>.enabled false`, where `<name>` is the shared hook's.
+2. An app that CI doesn't build, like an iOS app built only on a Mac, keeps its own `.githooks/pre-push` that runs `scripts/check`, because nothing else would build it for someone without that machine. Its bootstrap script sets `core.hooksPath`. On the maintainer's machine, first see that this hook is on: `git hook list pre-push` shows `hook from hookdir`. Then turn the shared hook off for that clone, so the check runs once: `git config --local hook.<name>.enabled false`, where `<name>` is the shared hook's.
 3. Without either hook, on another machine, in a container or in a clone where none is on, run `scripts/check` by hand before pushing.
 
 A repository whose CI runs `scripts/check`, or each of its steps, has no `.githooks/pre-push` of its own. One that still has a copy drops it in its next pull request, or each push runs the check twice. Commit hooks of its own (`commit-msg`, `pre-commit`) stay in `.githooks/`, and each clone turns them on once with `git config core.hooksPath .githooks` or the bootstrap script.
@@ -147,7 +147,7 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 - Every public repository gets one ruleset on its default branch the day it is created or made public, from `rulesets/default-branch.json`: a pull request is required, with 0 approvals, squash only, no force pushes, no deleting the branch. Repository admins can bypass it.
 - Its CI jobs are required status checks, not strict. Add them in the same sitting as the pull request that adds `ci.yml`, so a green check means the real jobs ran. A job left out needs a one-line reason.
 - `gh api --paginate 'repos/<owner/repo>/rulesets?includes_parents=false'` lists a repository's own rulesets with their ids. `gh api repos/<owner/repo>/rulesets/<id>` shows the rules and the required checks.
-- `python3 rulesets/apply.py <owner/repo> [--check NAME ...] [--drop NAME ...]` prints what it would send, and changes nothing. Only the owner adds `--apply`.
+- `python3 rulesets/apply.py <owner/repo> [--check NAME ...] [--drop NAME ...]` prints what it would send, and changes nothing. Only the maintainer adds `--apply`.
   - When the live ruleset requires a check you didn't name, the script stops before it prints the ruleset, and lists those checks. Repeat each with `--check` to keep it, or with `--drop` to remove it.
   - It looks for a live ruleset with the file's own name. When the live one has another name, like `main`, give `--id <id>`: that one is updated and renamed. Without the id, applying would make a second ruleset beside it.
   - Applying replaces the whole live ruleset. Other kinds of rule that the file lacks go too: the script names them, but doesn't stop for them.
@@ -173,7 +173,7 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 - **Repositories whose readers install them as a finished add-on:** when their own `docs/` set a README shape for that kind of project and `scripts/check` enforces it, the root README follows that shape instead of the one under Docs.
 - **dndb-product-ownership:** stylelint and its shared configs share one Dependabot group, majors included, because each needs the other's new major to install.
 - **iOS apps:** Xcode builds and simulator tests run on the Mac, not in CI. CI runs what Linux can.
-- **Contract tests against another private repository:** they need that repository, so they run by hand on the owner's machine when the pinned version changes, not in `scripts/check` or CI. Revisit if it goes public.
+- **Contract tests against another private repository:** they need that repository, so they run by hand on the maintainer's machine when the pinned version changes, not in `scripts/check` or CI. Revisit if it goes public.
 - **The repository that provides the shared pre-push hook** (runewright) keeps it as `.githooks/pre-push`. That file is the hook, not a copy.
 - **runewright's `.nvmrc`** holds an exact version, because `deps.json` pins the Node that builds a page there, and a test fails when the two differ.
 - **seriouslysean/.github:** an exact mirror of splitleafhq/.github, fast-forwarded after each merge there. It has no ruleset and takes no pull requests. Dependabot opens its own there, from the same file; leave them. Elsewhere it closed its own once the update was in.
@@ -181,12 +181,12 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 ## Releases and deploys
 
 - Each repository is either versioned (released by tag) or continuous (deployed from `main`, no tags). `AGENTS.md` says which.
-- A release is an annotated `vX.Y.Z` tag on a commit already on `main`, plus a GitHub release with generated notes when that is the release-notes home. A repository's first release needs the owner's OK.
+- A release is an annotated `vX.Y.Z` tag on a commit already on `main`, plus a GitHub release with generated notes when that is the release-notes home. A repository's first release needs the maintainer's approval.
 - Releases only go forward. A bad one stays, and a new version replaces it. Versioned repositories with GitHub releases turn on immutable releases in the repository's settings, so a published release's tag and assets can't change.
-- A version change arrives in a pull request. Agents never push a version bump or a tag to `main`: a workflow cuts the release from `main`, and retries a missing release even when the tag exists. A repository whose own docs give a release process with an owner approval step follows that instead.
+- A version change arrives in a pull request. Agents never push a version bump or a tag to `main`: a workflow cuts the release from `main`, and retries a missing release even when the tag exists. A repository whose own docs give a release process with a maintainer approval step follows that instead.
 - OpenClaw plugin repositories: `openclaw.build`, `openclaw.compat` and the `openclaw` peer range all name the OpenClaw version the plugin was last tested on, and a test fails when they disagree. The `openclaw` devDependency is what CI typechecks and may be newer. When the plugin is tested on a newer OpenClaw, all of them move together.
 - The version is in one file. If a second copy can't be avoided, the check fails when they disagree.
-- No workflow pushes to `main`. One that changes content opens a pull request, unless the owner grants that push a named ruleset bypass.
+- No workflow pushes to `main`. One that changes content opens a pull request, unless the maintainer grants that push a named ruleset bypass.
 - Deploy workflows are separate from `ci.yml`, use the concurrency group `pages` without canceling, and say in a comment whether they wait for CI. Deploying on every push is fine only when `main` gets nothing but pull requests that passed a required check. Otherwise the deploy runs on `workflow_run`, only when CI succeeded, and checks out the commit CI tested (`${{ github.event.workflow_run.head_sha }}`).
 
 ## Hygiene

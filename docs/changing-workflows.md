@@ -40,6 +40,6 @@ Required checks match job names, not workflow names. So only update what listens
 This takes two pull requests, because a required check that stops reporting blocks every pull request with "Waiting for status to be reported".
 
 1. Keep the old job and add the renamed one beside it. Anything that listens for it accepts both names. Merge.
-2. Wait until the new name has run on `main` (GitHub only offers checks that passed in the last seven days). Then ask the owner to add it to the ruleset: only the owner applies rulesets ([Branch protection](repo-standards.md#branch-protection)). Go on when `gh api repos/<owner/repo>/rulesets/<id>` lists both names as required, and a new pull request shows both passing.
-3. Ask the owner to remove the old name from the ruleset. Go on when the same command still lists the new name and no longer the old one. Until then, keep the old job: a pull request that deletes it could never merge.
+2. Wait until the new name has run on `main` (GitHub only offers checks that passed in the last seven days). Then ask the maintainer to add it to the ruleset: only the maintainer applies rulesets ([Branch protection](repo-standards.md#branch-protection)). Go on when `gh api repos/<owner/repo>/rulesets/<id>` lists both names as required, and a new pull request shows both passing.
+3. Ask the maintainer to remove the old name from the ruleset. Go on when the same command still lists the new name and no longer the old one. Until then, keep the old job: a pull request that deletes it could never merge.
 4. Delete the old job and every reference to its name. Merge, then compare the ruleset with `ci.yml`.

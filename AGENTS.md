@@ -13,7 +13,7 @@ This repository holds what the others share: templates, community files, the sta
 | touch `.github/workflows/` | [docs/changing-workflows.md](docs/changing-workflows.md) |
 | update the mirror after a merge | [README.md](README.md#mirror) |
 
-- **Act as the machine account, never as a person.** That goes for every commit, push, issue, pull request and API call, the push to the mirror included. The account is not permission: a person's explicit request covers one post, and merging needs the owner's approval unless the repository's own rules say otherwise ([CONTRIBUTING.md](CONTRIBUTING.md), "Agents").
-- **Never pass `--apply` to `rulesets/apply.py`.** The owner applies rulesets. Without it, the script prints what it would send, or stops and names the live checks you must keep or drop ([docs/repo-standards.md](docs/repo-standards.md#branch-protection)).
+- **Act as the machine account, never as a person.** That goes for every commit, push, issue, pull request and API call, the push to the mirror included. The account is not permission: a person's explicit request covers one post, and merging needs the maintainer's approval unless the repository's own rules say otherwise ([CONTRIBUTING.md](CONTRIBUTING.md), "Agents").
+- **Never pass `--apply` to `rulesets/apply.py`.** The maintainer applies rulesets. Without it, the script prints what it would send, or stops and names the live checks you must keep or drop ([docs/repo-standards.md](docs/repo-standards.md#branch-protection)).
 - **Never open a pull request in seriouslysean/.github.** It mirrors this repository. After each merge here, fast-forward its `main` as the README says.
 - Other repositories name the pages and headings in `docs/` in words. Search them before you rename one.
