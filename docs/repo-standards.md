@@ -155,8 +155,12 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 
 **Runtime versions.**
 
-- Every runtime version file (`.nvmrc`, `.node-version`, `.python-version`, `.go-version`, the Swift tools version) carries major.minor, like `24.22`, never a bare major or an exact patch. Patch releases float. Nothing updates these files (Dependabot has no ecosystem for them), so when a new minor is out, move it by hand in every repository on that line together.
-- Node is 24 or newer. `engines.node`, if set, is a `>=` floor on that major. `actions/setup-node` reads `.nvmrc`, caches npm, and sets `check-latest: true`, so CI gets patch releases the runner image hasn't cached yet.
+- **Node:** `.nvmrc` or `.node-version` holds only the major version, like `24`. A security fix goes only to the newest minor of a line: none of the 37 security releases on long-term lines from October 2022 to December 2026 went to an older one. And Dependabot [doesn't update these files](https://github.com/dependabot/dependabot-core/issues/14752). Under the old rule, which wrote `24.22`, thirteen repositories still ran without the fixes of 2026-12-07 on 2026-12-24.
+  - `actions/setup-node` reads the file, caches npm, and leaves `check-latest` off, its default: it takes the newest version the machine already holds. GitHub's images got a new release 8 to 18 days after it came out (August to November 2026).
+  - That wait catches some bad releases, not all: six of the 52 minor releases on long-term lines since October 2022 got a bug-fix patch within 14 days, three of them within 8.
+  - When a release breaks something, write the last good version, like `24.23`, and go back to `24` when the repair is out. When a fix can't wait for the image, write its full version, like `24.22.3`: `setup-node` downloads what the machine doesn't hold, while `24.22` would match an older patch that it does hold.
+  - Node is 24 or newer, always a long-term line. `engines.node`, if set, is a `>=` floor on that major.
+- **The others** (`.python-version`, `.go-version`, the Swift tools version) carry major.minor, never a bare major or an exact patch, so patch releases float. [Python](https://devguide.python.org/versions/) and [Go](https://go.dev/doc/devel/release) keep fixing an older minor for a time. Nothing updates these files either, so when a new minor is out, move it by hand in every repository on that line together.
 
 ## Branch protection
 
@@ -173,6 +177,7 @@ The rules for changing a workflow, and for running one locally first, are in [ch
 ## Dependabot
 
 - Every active repository with workflows or package files has `.github/dependabot.yml`: `github-actions` at `/`, plus one entry per package ecosystem at its manifest's folder. Each entry runs weekly, uses the commit prefix `chore` with the scope, and has one group, named after the ecosystem, for minor and patch updates. Major updates are not grouped.
+- Dependabot moves an action pinned to a commit only when its repository has version tags ([its code](https://github.com/dependabot/dependabot-core/blob/main/github_actions/lib/dependabot/github_actions/package/package_details_fetcher.rb)). So a repository that uses only our own untagged shared workflows, like the WoW addons, needs no `github-actions` entry. splitleafhq/.github has no tags either: after a change in what a shared workflow does, move the pins in the repositories that call it.
 - In an npm entry, minor and patch updates of formatters (like oxfmt) and of linters (like oxlint, stylelint and html-validate), with their shared configs, get groups of their own: `formatters` and `linters`. A new version of either can turn the check red without a change in the code, and alone it holds nothing else back.
   - They come before the `npm` group, which takes the rest and names them in its `exclude-patterns`.
   - When a formatter's pull request is red, format on Dependabot's branch and merge it once the checks are green.
