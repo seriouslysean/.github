@@ -8,7 +8,7 @@ A step that fails in CI's container should fail on your machine first. Before th
 
 ```sh
 export DOCKER_HOST=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')
-act <event> -j <job> --container-architecture linux/arm64 \
+act <event> -j <job> --rm --container-architecture linux/arm64 \
   -P ubuntu-latest=catthehacker/ubuntu:runner-latest \
   --container-options '--security-opt label=disable --init' --container-daemon-socket -
 ```
@@ -20,8 +20,16 @@ Run one `act` at a time on a machine: put `lockf -k /tmp/act.lock` before it (`f
 Why each option is there:
 
 - `runner-latest` runs steps as `runner` with passwordless sudo, as CI's runners do. As root, a test that expects a permission error can't pass.
+- `--rm` removes the container of a failed job too. Without it act leaves that container running, and the Podman machine stays up with it.
 - `--init` adds an init process that reaps killed children. Without it, a test that checks a killed process is gone fails.
 - `--security-opt label=disable` turns off SELinux labels for that throwaway container only. Without it, act's keep-alive command (`tail -f /dev/null`) is denied on the Podman machine under Ubuntu 26.04, and the job's container exits at start.
+
+When a job is red here, look first whether the container is the cause. Of nine repositories run on 2026-12-25, four were red for these reasons and green in CI:
+
+- **A tool is missing** that GitHub's image has, like `gh` or `rsync`. Build an image with it on top of `runner-latest`, name it in `-P`, and add `--pull=false`.
+- **A repository variable is missing.** Pass it: `--var NAME=value`.
+- **The step can't run here:** an x86 program in the ARM container, or `actions/upload-artifact`, which act's own artifact store refuses at v7. Name the step in the pull request as not run.
+- **Several jobs fetch the same new Node version at once** into the tool cache they share, and "Setup Node.js" fails with `ENOENT`. Run one job alone first.
 
 What a green run doesn't tell you:
 
