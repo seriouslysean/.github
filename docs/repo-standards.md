@@ -106,6 +106,19 @@ A repository whose CI runs `scripts/check`, or each of its steps, has no `.githo
 - **Actions:** the workflow token is read-only by default. Grant more through `permissions:` only where needed. Pin actions to full commit SHAs, with the version in a comment.
 - **Public repositories:** secret scanning, push protection and private vulnerability reporting on.
 - **Dependabot:** alerts on, security updates off, weekly version updates on ([Dependabot](#dependabot)). Security updates stay off because one that can't apply (a parent package pins the vulnerable dependency) fails again on every run. A minor or patch fix arrives with the weekly update once the parent allows it. A major waits for a person, like any major.
+- **Set them the day the repository is created.** Nothing else does: on 2026-12-24 nine of the 18 repositories created since 2026-10-29 lacked some. With a login that administers the repository:
+
+  ```sh
+  gh repo edit <owner/repo> --enable-issues --enable-projects=false --enable-wiki=false \
+    --enable-squash-merge --squash-merge-commit-message pr-title-description \
+    --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge --allow-update-branch
+  gh api -X PUT repos/<owner/repo>/vulnerability-alerts
+  # A public one also:
+  gh repo edit <owner/repo> --enable-auto-merge --enable-secret-scanning --enable-secret-scanning-push-protection
+  gh api -X PUT repos/<owner/repo>/private-vulnerability-reporting
+  ```
+
+  The other two are GitHub's defaults for a new repository: a read-only workflow token and no security updates. A public one then gets its ruleset ([Branch protection](#branch-protection)), once `main` has its first commit.
 
 ## Checks
 
