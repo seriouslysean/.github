@@ -59,7 +59,7 @@ Only GitHub's default labels, and those Dependabot adds.
 
 ## Agent instructions
 
-[writing.md](writing.md) says what goes in `AGENTS.md` and `CLAUDE.md`. When a repository is next touched, a `CLAUDE.md` that is a symlink or holds text of its own changes to the one line `@AGENTS.md`; what only Claude Code needs goes in `.claude/rules/`. Any other agent file only points to `AGENTS.md`.
+[writing.md](writing.md) says what goes in `AGENTS.md` and `CLAUDE.md`. When a repository is next touched, a `CLAUDE.md` that is a symlink or holds text of its own changes to the one line `@AGENTS.md`.
 
 ## Commands
 
