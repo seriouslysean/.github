@@ -30,6 +30,19 @@ How tests in these repos are written. **No low-value tests, for any reason.** A 
 12. While you work, run only the tests that cover what you changed. Leave the full check to the push, which runs it once; don't start it by hand first. Where no hook runs it at the push, run it once by hand before.
 13. Run the quickest check that can prove you wrong first, and stop a run once its answer is certain. When you compare models or settings, write down before the run what will end it early. Stopping because a winner looks clear gives a biased result. How a check itself stops early is in [Commands](repo-standards.md#commands).
 
+## Checking movement by eye
+
+A screenshot, or a film at its real speed, can hide a fault that lasts only a few frames. Looking doesn't replace the test that a fix gets under rule 2.
+
+14. When a change affects how something moves, or how it looks while it moves, look at the single frames of each affected movement. Movement that starts by itself counts too. A change to static text or terminal output needs no sheet.
+    - Do one action in the real app, from a fresh start, with the clock and the random numbers fixed where the app lets you.
+    - Put the frames side by side on one sheet: first the whole screen, then an enlarged close-up that follows what moves.
+    - Take 16 to 24 frames, spread over the whole movement. Take every frame when it lasts a quarter of a second or less, or has fewer than 16.
+    - Spread frames can miss a fault that lasts one frame. So also take every frame around the moment when something appears, goes, is swapped, or passes in front of or behind something else.
+    - Of a movement that repeats, take one full round and the start of the next.
+15. Ask of each frame: is every part joined to its neighbor, whole, and behind and in front of the right things? Is anything there twice, or in one frame only? After a fix, repeat the action and look at the new sheet. If the movement also runs backward, look at that too.
+16. Every test build of a game records touches on the device, so that what a person did can be played again. Tell players before it records. The recording stays on the device until its owner shares it. Replay it from the start, with the touches in order and the time between them, and make a sheet for every touch. Never put the recorder in a store build.
+
 ## Removing a test
 
 A test that breaks these rules can go when another test still fails on the same regression; name that test in the pull request. Show that the named test fails, with a manual mutation check: break the behavior in the source, see the test fail, and restore the source. Reading the tests is not enough. A test that guards no bug you can name can go too: say in the pull request what you looked for. Loosening an assertion needs the same check. Text the repository's docs promise, or that a caller or an agent acts on, is a contract (rule 7): don't remove or loosen its test. A failing test is a bug report, never a removal candidate.
@@ -50,4 +63,6 @@ A test that breaks these rules can go when another test still fails on the same 
 | 11 | Test Sizes: 60 seconds for a small test, 300 for a medium one; Bazel Test encyclopedia: a small target's timeout is 60 seconds. These repos apply the two sizes per file: on the largest suite measured, every file fits, and the only files over 60 seconds (65 to 126) start a daemon or a command per test. Shared setup: one image test file went from 56 to 21 seconds of processor time when its pictures were drawn once (occasional-wotd, 2026-12-23) |
 | 12 | Decided 2026-12-23. That day about 270 full checks were started by hand, and each push then ran the same check again |
 | 13 | Decided 2026-12-23. Stopping rules: Evan Miller, [How Not To Run an A/B Test](https://www.evanmiller.org/how-not-to-run-an-ab-test.html) |
+| 14, 15 | Decided 2026-12-31. The frame counts come from checks of two apps that day. Playwright's [trace viewer](https://playwright.dev/docs/trace-viewer#screenshots) shows an action as a film strip with an enlarged frame, and Chrome's [performance panel](https://developer.chrome.com/docs/devtools/performance/reference#screenshots) can take a picture of every frame |
+| 16 | Decided 2026-12-31, for every game |
 | Removing | Thoughtworks Technology Radar, [Mutation testing](https://www.thoughtworks.com/radar/techniques/mutation-testing), done by hand. Requiring it for every loosening, and for every removal that leans on another test, is these repos' choice: in 7 of 9 pull requests that trimmed tests under these rules, a reviewer's mutation found a removal or loosening that reading had passed |

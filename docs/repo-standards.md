@@ -5,7 +5,7 @@ How repositories here are named, set up and kept tidy. Every repository follows 
 | When you are about to… | Read |
 |---|---|
 | write or change a doc, an instruction file, a comment, an issue or a pull request | [writing.md](writing.md) |
-| write, change or remove a test | [testing.md](testing.md) |
+| write, change or remove a test, change how something moves or looks while it moves, or change how a game is built for testing or the store | [testing.md](testing.md) |
 | change a file in `.github/workflows/`, or rename a CI job | [changing-workflows.md](changing-workflows.md) |
 | contribute: branch, commit, open a pull request, act as an agent | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | create, publish, set up, release or archive a repository | this page |
